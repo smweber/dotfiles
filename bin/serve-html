@@ -13,7 +13,7 @@ exec uv run --script "$0" "$@"
 # requires-python = ">=3.10"
 # dependencies = ["markdown-it-py>=3,<5", "mdit-py-plugins>=0.4,<1"]
 # ///
-# Serve piped HTML or Markdown from memory on localhost (Linux/macOS).
+# Serve an HTML or Markdown file (or stdin) from memory on localhost (Linux/macOS).
 import argparse
 import http.server
 from html.parser import HTMLParser
@@ -116,12 +116,15 @@ def styled_page(content):
 
 def main():
     parser = argparse.ArgumentParser(description=
-        'Serve piped HTML or Markdown once, from memory, on localhost.', epilog=
-        'Example: cat README.md | serve-html --open. '
-        'Detects leading HTML markup; otherwise renders Markdown. '
+        'Serve an HTML or Markdown file (or stdin) once, from memory, on localhost.', epilog=
+        'Example: serve-html README.md --open, or: cat README.md | serve-html --open. '
+        'Uses .md/.markdown/.html/.htm file extensions, else detects leading HTML markup; '
+        'otherwise renders Markdown. '
         'Use --markdown or --html to override detection. '
         'Exits after the first successful page GET or the timeout; reload requires a new run. '
         'Set BROWSER to your browser command; arguments and a %s URL placeholder are supported.')
+    parser.add_argument('file', nargs='?', default='-',
+                        help='HTML or Markdown file to serve (default: stdin, also "-")')
     parser.add_argument('--open', action='store_true', help='open with $BROWSER')
     formats = parser.add_mutually_exclusive_group()
     formats.add_argument('--markdown', dest='format', action='store_const', const='markdown',
@@ -134,12 +137,24 @@ def main():
     args = parser.parse_args()
     if not math.isfinite(args.ttl) or args.ttl <= 0:
         parser.error('--ttl must be finite and positive')
-    if sys.stdin.isatty():
-        parser.error('pipe HTML or Markdown into this command')
-    html = sys.stdin.buffer.read()
+    if args.file == '-':
+        if sys.stdin.isatty():
+            parser.error('give a file or pipe HTML or Markdown into this command')
+        html = sys.stdin.buffer.read()
+        ext_format = None
+    else:
+        try:
+            with open(args.file, 'rb') as f:
+                html = f.read()
+        except OSError as error:
+            parser.error(f'cannot read {args.file}: {error.strerror or error}')
+        ext_format = {'.md': 'markdown', '.markdown': 'markdown',
+                      '.html': 'html', '.htm': 'html'}.get(
+                          os.path.splitext(args.file)[1].lower())
     if not html.strip():
-        parser.error('received empty input; try: cat README.md | serve-html --open')
-    input_format = args.format or ('html' if looks_like_html(html) else 'markdown')
+        parser.error('received empty input; try: serve-html README.md --open')
+    input_format = (args.format or ext_format
+                    or ('html' if looks_like_html(html) else 'markdown'))
     if input_format == 'markdown':
         from markdown_it import MarkdownIt
         from mdit_py_plugins.tasklists import tasklists_plugin
