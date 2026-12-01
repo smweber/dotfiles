@@ -24,10 +24,6 @@ cask "choosy"
 cask "claude"
 cask "chatgpt"
 
-# Window manager (uncomment if desired)
-# tap  "nikitabobko/tap"
-# cask "nikitabobko/tap/aerospace"
-
 # Mac App Store apps (requires being signed into the App Store).
 # `brew bundle` installs mas first, then these; the mas lines are skipped
 # with a warning if you're not signed in.

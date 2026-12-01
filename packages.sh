@@ -13,7 +13,7 @@
 STOW_BASE="sh tmux fish git jj nvim"
 # Host (laptop/desktop) only.
 STOW_HOST="devvm"
-STOW_MACOS="alacritty aerospace paneru"
+STOW_MACOS="alacritty paneru"
 STOW_LINUX_GUI="alacritty i3 rofi polybar niri waybar"
 # Dev machines only.
 STOW_DEV="mise"

@@ -55,8 +55,7 @@ the scripts.
 `devvm` is one frontend for persistent dev boxes across backends:
 
 - **`smol`** — local, isolated [smolvm](https://smolmachines.com) microVMs.
-- **`ssh`** — an existing SSH host (this subsumes the old `devtunnel`, which is
-  now a thin shim over `devvm … scottdev3`).
+- **`ssh`** — an existing SSH host.
 - a cloud (`hetzner`) backend is stubbed for later; the ssh backend already
   carries the provisioning, auth, key-management, and hardening it will reuse.
 
@@ -162,7 +161,7 @@ stow --dotfiles --no-folding git
 stow --dotfiles --no-folding jj
 stow --dotfiles --no-folding alacritty  # GUI only
 # Linux GUI: stow --dotfiles --no-folding i3 rofi polybar niri waybar
-# macOS: stow --dotfiles --no-folding aerospace
+# macOS: stow --dotfiles --no-folding paneru
 ```
 
 ## What's Included
@@ -181,7 +180,7 @@ stow --dotfiles --no-folding alacritty  # GUI only
 | rofi       | App launcher             | Linux GUI       |
 | polybar    | Status bar               | Linux GUI       |
 | waybar     | Wayland status bar       | Linux GUI       |
-| aerospace  | Window manager           | macOS           |
+| paneru     | Scrolling window manager | macOS           |
 
 ## Dependencies
 
@@ -194,17 +193,3 @@ cover live in `packages.sh`:
 
 To change what gets installed, edit the `Brewfile`s or `packages.sh`—no
 need to touch the bootstrap scripts.
-
-## Agent Workspace Artifacts
-
-`bin/agent.sh` can seed build artifacts between JJ workspaces.
-
-- Manifest path: `~/src/agent-workspaces/<repo>/agent-artifacts`
-- Format: one repo-relative path per line (for example `build` or `target`)
-- Behavior:
-  - On first workspace create/switch in a repo, the manifest is auto-created with detected defaults.
-  - When creating or switching to a workspace, missing listed paths are copied from the current workspace.
-- Controls:
-  - `agent artifacts disable` / `agent artifacts enable` (persistent per-repo opt-out/opt-in)
-  - `agent artifacts clean [workspace]` (remove configured artifact paths from current or named workspace)
-  - `AGENT_DISABLE_ARTIFACT_HYDRATION=1` (one-shot opt-out for a single command)
