@@ -4,29 +4,51 @@ Config files for macOS and Linux (Debian-based). Works on GUI systems or headles
 
 ## Quick Start
 
-Run the bootstrap script on a fresh machine:
+There are two bootstrap scripts, one per role:
+
+| Script | For | Installs |
+|---|---|---|
+| `bootstrap-host.sh` | Laptops and desktops (macOS, Linux) | Terminal base, GUI apps, window manager, system preferences, SSH/GitHub access, `smolvm` and `devvm` |
+| `bootstrap-dev.sh` | Dev VMs | Terminal base, dev tooling (mise, direnv), Codex and Claude Code |
+
+Development happens in VMs, so a host gets no dev tooling or LLM agents. The
+two scripts share their steps (`lib/bootstrap-lib.sh`), are idempotent and
+keep no state, so a machine that needs both roles (say a Raspberry Pi) can
+run both, in either order.
+
+On a fresh laptop or desktop:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/smweber/dotfiles/master/bootstrap.sh | bash
+curl -fsSL https://raw.githubusercontent.com/smweber/dotfiles/master/bootstrap-host.sh | bash
 ```
 
-The script will guide you through:
-- Updating system packages (Linux)
+It guides you through:
+- Updating system packages (Linux) and setting the hostname
 - Setting up SSH keys and GitHub access
-- Cloning this repo to `~/.dotfiles`
 - Installing Homebrew and packages (via `brew bundle`)
-- Symlinking configs with GNU Stow
+- Cloning this repo to `~/.dotfiles` and symlinking configs with GNU Stow
 - Setting up tmux (TPM) and Neovim (lazy.nvim) plugins
-- Setting fish as the default shell
-- Installing GUI apps (if applicable)
+- Installing `smolvm` and `devvm`
+- Installing GUI apps and applying macOS defaults (if applicable)
 
-Each step is interactive—you can skip anything you don't need. Run
-`ASSUME_YES=1 bash bootstrap.sh` to accept every step non-interactively.
+Each step is interactive, so you can skip anything you don't need. Pass
+`--yes` (or `ASSUME_YES=1`) to accept every step.
 
-The default `host` profile installs `smolvm` but no LLM agents. Machines
-created by `devvm` contain `/etc/devvm-agent`, so the same bootstrap
-automatically uses the `agent-vm` profile and installs Codex and Claude Code
-there.
+On a dev machine:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/smweber/dotfiles/master/bootstrap-dev.sh | bash
+```
+
+This one never prompts. It is the default `devvm` template hook (see
+`devvm/dot-config/devvm/devvm.toml`), so new dev VMs run it automatically.
+
+Both scripts take `--dry-run`, which prints every command without changing
+anything.
+
+After pulling dotfiles changes, refresh the symlinks with `./restow-host.sh`
+or `./restow-dev.sh` (both on a machine with both roles). `bin/check` lints
+the scripts.
 
 ## Dev machines (`devvm`)
 
@@ -58,7 +80,7 @@ devvm lockdown scottdev3           # firewall + sshd hardening (opt-in)
 ```
 
 `devvm` is a Go application in its own repo,
-[`github.com/smweber/devvm`](https://github.com/smweber/devvm); `bootstrap.sh`
+[`github.com/smweber/devvm`](https://github.com/smweber/devvm); `bootstrap-host.sh`
 installs the prebuilt release binary for your OS/arch into `~/.local/bin` (no Go
 toolchain needed; it falls back to `go install …@latest`). Only the machine
 config under `devvm/` is part of this dotfiles repo. The guest side is one
@@ -97,22 +119,25 @@ Creation prompts for memory with a host-aware default capped at 2 GiB; pass
 session. Subcommands, machine names, and auth tools tab-complete in fish and zsh.
 
 Provisioning is pluggable per machine via the `provision` key: `url:<URL> [args]`
-(the default reproduces the old path — cloning `smweber/dotfiles` and running its
-`agent-vm` profile), `cmd:<path> [args]`, or `none`. This decouples `devvm` from
-`bootstrap.sh`, which is now just one provisioner. Repositories are cloned on the
+(the default fetches and runs `bootstrap-dev.sh` from this repo),
+`cmd:<path> [args]`, or `none`. This decouples `devvm` from
+`bootstrap-dev.sh`, which is just one provisioner. Repositories are cloned on the
 machine with `devvm repos` (from the conf's `repos` list) using the machine's own
 GitHub login.
 
 ### How it's organized
 
-- **`Brewfile`** / **`Brewfile.macos`** — declarative Homebrew package lists
-  (formulae, casks, fonts), applied idempotently with `brew bundle`.
-- **`Brewfile.agent`** — Codex and Claude Code casks installed only in agent VMs.
-- **`packages.sh`** — single source of truth for stow packages plus the
-  system packages Homebrew doesn't handle (Linux apt/flatpak). Sourced by
-  both `bootstrap.sh` and `restow.sh`.
-- **`bootstrap.sh`** — thin orchestrator that installs Homebrew, runs
-  `brew bundle`, stows configs, and handles the remaining OS-specific bits.
+- **`Brewfile`** — base Homebrew packages, installed on every machine.
+- **`Brewfile.macos`** — macOS casks, fonts and App Store apps (hosts only).
+- **`Brewfile.dev`** — dev tooling plus the Codex and Claude Code casks (dev
+  machines only).
+- **`packages.sh`** — single source of truth for stow packages per role, plus
+  the system packages Homebrew doesn't handle (Linux apt/flatpak). Sourced by
+  the bootstrap and restow scripts.
+- **`lib/bootstrap-lib.sh`** — helpers and the steps both bootstraps share
+  (Homebrew, clone, `brew bundle`, stow, tmux, Neovim).
+- **`bootstrap-host.sh`** / **`bootstrap-dev.sh`** — short orchestrators: the
+  shared steps plus each role's own.
 
 ## Manual Setup
 
@@ -125,7 +150,8 @@ cd ~/.dotfiles
 
 # Install packages (includes GNU Stow 2.4+)
 brew bundle --file Brewfile
-brew bundle --file Brewfile.macos   # macOS only
+brew bundle --file Brewfile.macos   # macOS hosts only
+brew bundle --file Brewfile.dev     # dev machines only
 
 # Stow the configs you want (use --no-folding to create individual symlinks)
 stow --dotfiles --no-folding sh
@@ -159,15 +185,15 @@ stow --dotfiles --no-folding alacritty  # GUI only
 
 ## Dependencies
 
-Homebrew packages are declared in `Brewfile` (cross-platform) and
-`Brewfile.macos` (macOS casks/fonts). System packages Homebrew doesn't
+Homebrew packages are declared in `Brewfile` (every machine),
+`Brewfile.macos` (macOS casks/fonts) and `Brewfile.dev` (dev tooling). System packages Homebrew doesn't
 cover live in `packages.sh`:
 
 - Linux GUI (apt): i3-wm, rofi, feh, polybar, brightnessctl, waybar, fuzzel, swaybg, swaylock, swayidle, wl-clipboard, playerctl
 - Linux GUI apps (flatpak): Obsidian, Discord, Slack, Cryptomator
 
 To change what gets installed, edit the `Brewfile`s or `packages.sh`—no
-need to touch `bootstrap.sh`.
+need to touch the bootstrap scripts.
 
 ## Agent Workspace Artifacts
 

@@ -1,0 +1,12 @@
+# Brewfile.dev - development tooling, installed only by bootstrap-dev.sh
+# (dev VMs, or any machine that should carry dev tools), on top of Brewfile.
+#
+#   brew bundle --file Brewfile.dev
+
+brew "mise"       # runtime version manager
+brew "direnv"
+
+# LLM agents. Both casks provide native Linux binaries, so Node.js is not
+# required.
+cask "codex"
+cask "claude-code@latest"

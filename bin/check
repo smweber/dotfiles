@@ -1,0 +1,32 @@
+#!/bin/bash
+#
+# Lint the bootstrap and restow scripts: bash -n, then shellcheck if present.
+#
+
+set -uo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 1
+
+FILES=(
+    bootstrap-host.sh
+    bootstrap-dev.sh
+    restow-host.sh
+    restow-dev.sh
+    lib/bootstrap-lib.sh
+    packages.sh
+    bin/check
+)
+
+status=0
+for f in "${FILES[@]}"; do
+    bash -n "$f" || status=1
+done
+
+if command -v shellcheck >/dev/null 2>&1; then
+    shellcheck -x -S warning "${FILES[@]}" || status=1
+else
+    echo "shellcheck not installed - ran bash -n only" >&2
+fi
+
+[[ $status -eq 0 ]] && echo "OK"
+exit $status

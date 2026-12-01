@@ -13,7 +13,7 @@
 # ----------------------------------------------------------------------
 
 [templates.default]
-hook = "url:https://raw.githubusercontent.com/smweber/dotfiles/master/bootstrap.sh --profile agent-vm --yes"
+hook = "url:https://raw.githubusercontent.com/smweber/dotfiles/master/bootstrap-dev.sh"
 memory = 4096                    # smol, MiB; hetzner sizing is server_type:
                                  # `devvm providers types hetzner` lists types,
                                  # prices and what is sold out where

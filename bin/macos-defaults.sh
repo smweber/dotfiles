@@ -2,7 +2,7 @@
 #
 # macos-defaults.sh - Apply macOS system preferences via `defaults` etc.
 #
-# Invoked by bootstrap.sh on macOS hosts. Safe to re-run (idempotent).
+# Invoked by bootstrap-host.sh on macOS hosts. Safe to re-run (idempotent).
 # Most changes take effect after the affected service is restarted at the
 # end of this script; a few (modifier remap, some gestures) are fully
 # reliable only after logout/login.

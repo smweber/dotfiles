@@ -1,16 +1,22 @@
 #!/bin/bash
 #
-# Shared package configuration - sourced by bootstrap.sh and restow.sh.
-# This is the single source of truth for stow packages and OS-specific
-# system packages. Homebrew packages live in the Brewfile(s) instead.
+# Shared package configuration - sourced by the bootstrap-*.sh and
+# restow-*.sh scripts. This is the single source of truth for stow packages
+# and OS-specific system packages. Homebrew packages live in the Brewfile(s).
 #
+# shellcheck disable=SC2034  # the lists are read by the scripts sourcing this
 
 # ----------------------------------------------------------------------------
 # Stow packages (subdirectories in ~/.dotfiles)
 # ----------------------------------------------------------------------------
-STOW_COMMON="sh tmux fish git jj nvim devvm"
+# Base: stowed by both the host and the dev bootstrap.
+STOW_BASE="sh tmux fish git jj nvim"
+# Host (laptop/desktop) only.
+STOW_HOST="devvm"
 STOW_MACOS="alacritty aerospace paneru"
 STOW_LINUX_GUI="alacritty i3 rofi polybar niri waybar"
+# Dev machines only (nothing yet).
+STOW_DEV=""
 
 # ----------------------------------------------------------------------------
 # System packages that Homebrew does NOT handle (Linux GUI / desktop apps)
@@ -29,19 +35,25 @@ MACOS_MANUAL=""
 LINUX_MANUAL="1Password (https://1password.com/downloads/linux/)"
 
 # ----------------------------------------------------------------------------
-# Compute the set of stow packages for a given platform.
+# Compute the set of stow packages for each role. The two sets overlap on
+# STOW_BASE, which is fine: stowing a package twice is a no-op.
+# ----------------------------------------------------------------------------
+
 #   $1 = os  ("macos" | "linux")
 #   $2 = gui ("true" | "false")
-# ----------------------------------------------------------------------------
-stow_packages() {
+stow_packages_host() {
     local os="$1" gui="$2"
-    local pkgs="$STOW_COMMON"
+    local pkgs="$STOW_BASE $STOW_HOST"
     if [ "$os" = "macos" ]; then
         pkgs="$pkgs $STOW_MACOS"
     elif [ "$gui" = "true" ]; then
         pkgs="$pkgs $STOW_LINUX_GUI"
     fi
     echo "$pkgs"
+}
+
+stow_packages_dev() {
+    echo "$STOW_BASE $STOW_DEV"
 }
 
 # Append devvm completion to an existing zsh config without taking ownership

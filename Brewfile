@@ -1,9 +1,11 @@
-# Brewfile - cross-platform Homebrew packages (macOS + Linux/linuxbrew)
+# Brewfile - base Homebrew packages for every machine (macOS + Linux/linuxbrew).
+# Installed by both bootstrap-host.sh and bootstrap-dev.sh.
 #
 # Install with: brew bundle --file Brewfile
 # `brew bundle` is idempotent - safe to re-run any time.
 #
-# macOS-only packages and casks live in Brewfile.macos.
+# Development tooling and LLM agents live in Brewfile.dev (dev machines only);
+# macOS-only packages and casks live in Brewfile.macos (hosts only).
 
 # GNU Stow 2.4+ (apt's version is too old for --dotfiles --no-folding)
 brew "stow"
@@ -13,16 +15,16 @@ brew "fish"
 brew "tmux"
 brew "neovim"
 brew "mosh"       # roaming-friendly SSH replacement
+brew "tree-sitter-cli"  # parser generator for nvim-treesitter (:TSUpdate)
 
-# Dev tooling
-brew "mise"       # runtime version manager
-brew "jj"         # jujutsu VCS
-brew "gh"         # GitHub CLI (used by bootstrap for SSH key upload)
+# Version control
+brew "jj"         # jujutsu VCS (the dotfiles checkout is colocated)
+brew "gh"         # GitHub CLI (used by bootstrap-host.sh for SSH key upload)
+
+# Search / viewing
 brew "fzf"
 brew "ripgrep"
 brew "bat"
-brew "direnv"
-brew "tree-sitter-cli"  # parser generator for nvim-treesitter (:TSUpdate)
 
 # CLI utilities
 brew "btop"

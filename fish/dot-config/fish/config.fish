@@ -69,8 +69,9 @@ end
 parse_export_file ~/.profile
 parse_export_file ~/.local_profile
 
-direnv hook fish | source
-fzf --fish | source
+# direnv and mise are dev-machine tools (Brewfile.dev); hosts don't have them.
+command -sq direnv; and direnv hook fish | source
+command -sq fzf; and fzf --fish | source
 
 # SSH Agent on Ubuntu
 if test -z (pgrep ssh-agent | string collect)
@@ -79,4 +80,4 @@ if test -z (pgrep ssh-agent | string collect)
     set -Ux SSH_AGENT_PID $SSH_AGENT_PID
 end
 
-mise activate fish | source
+command -sq mise; and mise activate fish | source
