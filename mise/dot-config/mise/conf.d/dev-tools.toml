@@ -5,4 +5,6 @@
 
 [tools]
 # jj diff viewer and review tool - release binaries from GitHub.
-"github:smweber/diffview" = "latest"
+# mise holds back releases younger than a day by default; these are my own,
+# so a fresh one should install (and `mise up`) straight away.
+"github:smweber/diffview" = { version = "latest", minimum_release_age = "0s" }
