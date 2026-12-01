@@ -159,7 +159,7 @@ brew bundle --file packages/Brewfile.dev     # dev machines only
 cd stow
 stow --dotfiles --no-folding -t ~ sh fish tmux nvim git jj
 stow --dotfiles --no-folding -t ~ alacritty                    # GUI only
-stow --dotfiles --no-folding -t ~ i3 rofi polybar niri waybar  # Linux GUI
+stow --dotfiles --no-folding -t ~ niri waybar                  # Linux GUI
 stow --dotfiles --no-folding -t ~ paneru                       # macOS
 stow --dotfiles --no-folding -t ~ mise                         # dev machines
 ```
@@ -175,10 +175,7 @@ stow --dotfiles --no-folding -t ~ mise                         # dev machines
 | git        | Git config               | All             |
 | jj         | Jujutsu config           | All             |
 | alacritty  | Terminal emulator        | GUI             |
-| i3         | Window manager           | Linux GUI       |
 | niri       | Scrolling window manager | Linux GUI       |
-| rofi       | App launcher             | Linux GUI       |
-| polybar    | Status bar               | Linux GUI       |
 | waybar     | Wayland status bar       | Linux GUI       |
 | paneru     | Scrolling window manager | macOS           |
 | devvm      | devvm templates/machines | Hosts           |
@@ -190,7 +187,7 @@ Homebrew packages are declared in `packages/Brewfile` (every machine),
 `Brewfile.macos` (macOS casks/fonts) and `Brewfile.dev` (dev tooling). System packages Homebrew doesn't
 cover live in `packages/packages.sh`:
 
-- Linux GUI (apt): i3-wm, rofi, feh, polybar, brightnessctl, waybar, fuzzel, swaybg, swaylock, swayidle, wl-clipboard, playerctl
+- Linux GUI (apt): brightnessctl, alacritty, waybar, fuzzel, swaybg, swaylock, swayidle, wl-clipboard, playerctl
 - Linux GUI apps (flatpak): Obsidian, Discord, Slack, Cryptomator
 
 To change what gets installed, edit the `Brewfile`s or `packages/packages.sh`—no

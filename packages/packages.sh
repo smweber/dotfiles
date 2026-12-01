@@ -14,7 +14,7 @@ STOW_BASE="sh tmux fish git jj nvim"
 # Host (laptop/desktop) only.
 STOW_HOST="devvm"
 STOW_MACOS="alacritty paneru"
-STOW_LINUX_GUI="alacritty i3 rofi polybar niri waybar"
+STOW_LINUX_GUI="alacritty niri waybar"
 # Dev machines only.
 STOW_DEV="mise"
 
@@ -22,7 +22,7 @@ STOW_DEV="mise"
 # System packages that Homebrew does NOT handle (Linux GUI / desktop apps)
 # ----------------------------------------------------------------------------
 # Linux GUI packages (apt) - window managers, bars, wayland tooling
-LINUX_GUI_APT="i3-wm rofi feh polybar brightnessctl alacritty waybar fuzzel swaybg swaylock swayidle wl-clipboard playerctl"
+LINUX_GUI_APT="brightnessctl alacritty waybar fuzzel swaybg swaylock swayidle wl-clipboard playerctl"
 
 # Linux GUI apps (flatpak)
 LINUX_FLATPAK="md.obsidian.Obsidian com.discordapp.Discord com.slack.Slack org.cryptomator.Cryptomator"
