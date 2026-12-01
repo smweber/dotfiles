@@ -1,7 +1,7 @@
 # Brewfile.macos - macOS-only Homebrew packages, casks, and fonts.
 #
 # Applied in addition to the common Brewfile:
-#   brew bundle --file Brewfile.macos
+#   brew bundle --file packages/Brewfile.macos
 #
 # Casks are macOS-only; on Linux these apps come from flatpak instead
 # (see LINUX_FLATPAK in packages.sh).

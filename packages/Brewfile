@@ -1,7 +1,7 @@
 # Brewfile - base Homebrew packages for every machine (macOS + Linux/linuxbrew).
 # Installed by both bootstrap-host.sh and bootstrap-dev.sh.
 #
-# Install with: brew bundle --file Brewfile
+# Install with: brew bundle --file packages/Brewfile
 # `brew bundle` is idempotent - safe to re-run any time.
 #
 # Development tooling and LLM agents live in Brewfile.dev (dev machines only);

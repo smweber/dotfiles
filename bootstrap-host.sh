@@ -10,8 +10,8 @@
 # deliberately absent - that lives in dev VMs (see bootstrap-dev.sh). Both
 # scripts can be run on the same machine.
 #
-# Package lists live in Brewfile / Brewfile.macos (brew) and packages.sh
-# (stow / apt / flatpak). This script just orchestrates.
+# Package lists live in packages/: Brewfile / Brewfile.macos (brew) and
+# packages.sh (stow / apt / flatpak). This script just orchestrates.
 #
 
 set -uo pipefail
@@ -185,7 +185,7 @@ step_devvm() {
         warn "  install manually from $url"
     fi
 
-    # Appends a marked block to ~/.zshrc once (see packages.sh).
+    # Appends a marked block to ~/.zshrc once (see packages/packages.sh).
     if dry; then
         info "Would add devvm completion to ~/.zshrc if missing"
     else
@@ -240,12 +240,12 @@ step_macos() {
         fi
     fi
 
-    if [[ -f "$DOTFILES/bin/macos-defaults.sh" ]]; then
+    if [[ -f "$DOTFILES/scripts/macos-defaults.sh" ]]; then
         step "Apply macOS system preferences"
-        info "Keyboard, Dock, trackpad and menu-bar tweaks (see bin/macos-defaults.sh)"
+        info "Keyboard, Dock, trackpad and menu-bar tweaks (see scripts/macos-defaults.sh)"
         info "A few settings are marked [VERIFY] - confirm them in System Settings"
         if ask "Apply macOS defaults now?"; then
-            run bash "$DOTFILES/bin/macos-defaults.sh"
+            run bash "$DOTFILES/scripts/macos-defaults.sh"
         fi
     fi
 
@@ -283,8 +283,8 @@ main() {
     step_homebrew
     step_clone_dotfiles
 
-    local brewfiles=("$DOTFILES/Brewfile")
-    [[ "$OS" == "macos" ]] && brewfiles+=("$DOTFILES/Brewfile.macos")
+    local brewfiles=("$DOTFILES/packages/Brewfile")
+    [[ "$OS" == "macos" ]] && brewfiles+=("$DOTFILES/packages/Brewfile.macos")
     step_brew_bundle "${brewfiles[@]}"
 
     step_github_ssh_key

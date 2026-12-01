@@ -175,7 +175,7 @@ step_homebrew() {
     fi
 }
 
-# Clone the repo if needed, then load packages.sh from it. Everything after
+# Clone the repo if needed, then load packages/packages.sh from it. Everything after
 # this step reads files from the checkout.
 step_clone_dotfiles() {
     step "Clone dotfiles repository"
@@ -188,15 +188,15 @@ step_clone_dotfiles() {
         fi
     fi
 
-    if [[ -f "$DOTFILES/packages.sh" ]]; then
-        # shellcheck source=packages.sh
-        source "$DOTFILES/packages.sh"
+    if [[ -f "$DOTFILES/packages/packages.sh" ]]; then
+        # shellcheck source=packages/packages.sh
+        source "$DOTFILES/packages/packages.sh"
     elif dry; then
         echo ""
         warn "Dry run stops here: the remaining steps read package lists from the checkout."
         exit 0
     else
-        warn "packages.sh not found at $DOTFILES - clone the repo first. Aborting."
+        warn "packages/packages.sh not found in $DOTFILES - clone the repo first. Aborting."
         exit 1
     fi
 }
@@ -251,7 +251,7 @@ backup_stow_conflicts() {
     done < <(find "$pkg" -type f)
 }
 
-# step_stow <package>...
+# step_stow <package>...   (packages are the folders under $DOTFILES/stow)
 step_stow() {
     local pkg
     step "Stow dotfiles"
@@ -262,19 +262,19 @@ step_stow() {
     info "This symlinks config files to your home directory"
     info "Packages to stow: $*"
     if ask "Stow these packages?"; then
-        cd "$DOTFILES" || exit 1
+        cd "$DOTFILES/stow" || exit 1
         for pkg in "$@"; do
             if [[ -d "$pkg" ]]; then
                 backup_stow_conflicts "$pkg"
-                run stow --dotfiles --no-folding "$pkg"
+                run stow --dotfiles --no-folding -t "$HOME" "$pkg"
             else
-                warn "$pkg: no such directory in $DOTFILES, skipping"
+                warn "$pkg: no such directory in $DOTFILES/stow, skipping"
             fi
         done
     fi
 }
 
-# TPM + plugins. (The catppuccin theme is pinned in tmux/dot-tmux.conf.)
+# TPM + plugins. (The catppuccin theme is pinned in stow/tmux/dot-tmux.conf.)
 step_tmux_plugins() {
     step "Install TPM (Tmux Plugin Manager)"
     if [[ -d ~/.tmux/plugins/tpm ]]; then
@@ -362,11 +362,16 @@ restow_main() {
         run brew install stow || return 1
     fi
 
-    cd "$DOTFILES" || return 1
+    cd "$DOTFILES/stow" || return 1
     step "Restow: $*"
 
     # Links left behind by files that were renamed or removed in the repo.
-    broken="$(find ~ ~/.config -maxdepth 3 -type l -lname '*/.dotfiles/*' ! -exec test -e {} \; -print 2>/dev/null || true)"
+    # Stow's links are relative (".dotfiles/stow/..." from ~, "../../.dotfiles/..."
+    # from deeper), so match on the directory name alone.
+    broken="$({
+        find ~ -maxdepth 1 -type l -lname '*.dotfiles/*' ! -exec test -e {} \; -print
+        find ~/.config -maxdepth 6 -type l -lname '*.dotfiles/*' ! -exec test -e {} \; -print
+    } 2>/dev/null || true)"
     if [[ -n "$broken" ]]; then
         count="$(wc -l <<< "$broken")"
         warn "Found $count broken symlink(s) pointing into the dotfiles:"
@@ -381,7 +386,7 @@ restow_main() {
     for pkg in "$@"; do
         if [[ ! -d "$pkg" ]]; then
             info "$pkg: SKIP (not found)"
-        elif output="$(stow --dotfiles --no-folding "$pkg" 2>&1)"; then
+        elif output="$(stow --dotfiles --no-folding -t "$HOME" "$pkg" 2>&1)"; then
             info "$pkg: OK"
         elif grep -q "existing target" <<< "$output"; then
             warn "$pkg: CONFLICT (file exists)"

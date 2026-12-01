@@ -41,13 +41,13 @@ curl -fsSL https://raw.githubusercontent.com/smweber/dotfiles/master/bootstrap-d
 ```
 
 This one never prompts. It is the default `devvm` template hook (see
-`devvm/dot-config/devvm/devvm.toml`), so new dev VMs run it automatically.
+`stow/devvm/dot-config/devvm/devvm.toml`), so new dev VMs run it automatically.
 
 Both scripts take `--dry-run`, which prints every command without changing
 anything.
 
 After pulling dotfiles changes, refresh the symlinks with `./restow-host.sh`
-or `./restow-dev.sh` (both on a machine with both roles). `bin/check` lints
+or `./restow-dev.sh` (both on a machine with both roles). `scripts/check` lints
 the scripts.
 
 ## Dev machines (`devvm`)
@@ -126,17 +126,20 @@ GitHub login.
 
 ### How it's organized
 
-- **`Brewfile`** — base Homebrew packages, installed on every machine.
-- **`Brewfile.macos`** — macOS casks, fonts and App Store apps (hosts only).
-- **`Brewfile.dev`** — dev tooling plus the Codex and Claude Code casks (dev
-  machines only).
-- **`packages.sh`** — single source of truth for stow packages per role, plus
-  the system packages Homebrew doesn't handle (Linux apt/flatpak). Sourced by
-  the bootstrap and restow scripts.
-- **`lib/bootstrap-lib.sh`** — helpers and the steps both bootstraps share
-  (Homebrew, clone, `brew bundle`, stow, tmux, Neovim).
-- **`bootstrap-host.sh`** / **`bootstrap-dev.sh`** — short orchestrators: the
-  shared steps plus each role's own.
+```
+bootstrap-host.sh, bootstrap-dev.sh   entry points (curl-able; the devvm hook)
+restow-host.sh, restow-dev.sh         refresh symlinks after a pull
+lib/bootstrap-lib.sh                  helpers and the steps both bootstraps share
+packages/                             what gets installed
+  Brewfile                            base Homebrew packages, every machine
+  Brewfile.macos                      macOS casks, fonts, App Store apps (hosts)
+  Brewfile.dev                        dev tooling, Codex, Claude Code (dev machines)
+  packages.sh                         stow packages per role, Linux apt/flatpak lists
+stow/<package>/                       configs, symlinked into $HOME by GNU Stow
+bin/                                  commands on PATH (serve-html, toggledark)
+scripts/                              run by other things: macos-defaults.sh,
+                                      claude-statusline-command.sh, check
+```
 
 ## Manual Setup
 
@@ -148,20 +151,17 @@ git clone git@github.com:smweber/dotfiles.git ~/.dotfiles
 cd ~/.dotfiles
 
 # Install packages (includes GNU Stow 2.4+)
-brew bundle --file Brewfile
-brew bundle --file Brewfile.macos   # macOS hosts only
-brew bundle --file Brewfile.dev     # dev machines only
+brew bundle --file packages/Brewfile
+brew bundle --file packages/Brewfile.macos   # macOS hosts only
+brew bundle --file packages/Brewfile.dev     # dev machines only
 
-# Stow the configs you want (use --no-folding to create individual symlinks)
-stow --dotfiles --no-folding sh
-stow --dotfiles --no-folding fish
-stow --dotfiles --no-folding tmux
-stow --dotfiles --no-folding nvim
-stow --dotfiles --no-folding git
-stow --dotfiles --no-folding jj
-stow --dotfiles --no-folding alacritty  # GUI only
-# Linux GUI: stow --dotfiles --no-folding i3 rofi polybar niri waybar
-# macOS: stow --dotfiles --no-folding paneru
+# Stow the configs you want (--no-folding creates individual symlinks)
+cd stow
+stow --dotfiles --no-folding -t ~ sh fish tmux nvim git jj
+stow --dotfiles --no-folding -t ~ alacritty                    # GUI only
+stow --dotfiles --no-folding -t ~ i3 rofi polybar niri waybar  # Linux GUI
+stow --dotfiles --no-folding -t ~ paneru                       # macOS
+stow --dotfiles --no-folding -t ~ mise                         # dev machines
 ```
 
 ## What's Included
@@ -181,15 +181,17 @@ stow --dotfiles --no-folding alacritty  # GUI only
 | polybar    | Status bar               | Linux GUI       |
 | waybar     | Wayland status bar       | Linux GUI       |
 | paneru     | Scrolling window manager | macOS           |
+| devvm      | devvm templates/machines | Hosts           |
+| mise       | Shared mise tool list    | Dev machines    |
 
 ## Dependencies
 
-Homebrew packages are declared in `Brewfile` (every machine),
+Homebrew packages are declared in `packages/Brewfile` (every machine),
 `Brewfile.macos` (macOS casks/fonts) and `Brewfile.dev` (dev tooling). System packages Homebrew doesn't
-cover live in `packages.sh`:
+cover live in `packages/packages.sh`:
 
 - Linux GUI (apt): i3-wm, rofi, feh, polybar, brightnessctl, waybar, fuzzel, swaybg, swaylock, swayidle, wl-clipboard, playerctl
 - Linux GUI apps (flatpak): Obsidian, Discord, Slack, Cryptomator
 
-To change what gets installed, edit the `Brewfile`s or `packages.sh`—no
+To change what gets installed, edit the `Brewfile`s or `packages/packages.sh`—no
 need to touch the bootstrap scripts.

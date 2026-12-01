@@ -12,8 +12,8 @@ set -uo pipefail
 DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib/bootstrap-lib.sh
 source "$DOTFILES/lib/bootstrap-lib.sh"
-# shellcheck source=packages.sh
-source "$DOTFILES/packages.sh"
+# shellcheck source=packages/packages.sh
+source "$DOTFILES/packages/packages.sh"
 
 detect_os
 detect_gui

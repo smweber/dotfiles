@@ -1,7 +1,7 @@
 # Brewfile.dev - development tooling, installed only by bootstrap-dev.sh
 # (dev VMs, or any machine that should carry dev tools), on top of Brewfile.
 #
-#   brew bundle --file Brewfile.dev
+#   brew bundle --file packages/Brewfile.dev
 
 brew "mise"       # runtime version manager
 brew "direnv"

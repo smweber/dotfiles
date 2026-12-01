@@ -60,7 +60,7 @@ check_agent_tool() {
 }
 
 # Install the tools mise manages: the shared list stowed from
-# mise/dot-config/mise/conf.d, plus whatever this machine's own mise config
+# stow/mise/dot-config/mise/conf.d, plus whatever this machine's own mise config
 # names. Already-installed tools are left alone (`mise up` upgrades them).
 step_mise_tools() {
     step "Install mise tools"
@@ -77,11 +77,11 @@ step_agent_tools() {
     check_agent_tool "Claude Code" has_claude
 }
 
-# Point Claude Code's statusLine at bin/claude-statusline-command.sh, leaving
+# Point Claude Code's statusLine at scripts/claude-statusline-command.sh, leaving
 # the rest of ~/.claude/settings.json alone.
 step_claude_statusline() {
     local settings="$HOME/.claude/settings.json"
-    local command="$DOTFILES/bin/claude-statusline-command.sh"
+    local command="$DOTFILES/scripts/claude-statusline-command.sh"
     local tmp
 
     has_claude || return 0
@@ -136,7 +136,7 @@ main() {
 
     step_homebrew
     step_clone_dotfiles
-    step_brew_bundle "$DOTFILES/Brewfile" "$DOTFILES/Brewfile.dev"
+    step_brew_bundle "$DOTFILES/packages/Brewfile" "$DOTFILES/packages/Brewfile.dev"
     step_jj_colocate
 
     # shellcheck disable=SC2046  # word-splitting the package list is intended

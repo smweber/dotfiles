@@ -7,7 +7,7 @@
 # shellcheck disable=SC2034  # the lists are read by the scripts sourcing this
 
 # ----------------------------------------------------------------------------
-# Stow packages (subdirectories in ~/.dotfiles)
+# Stow packages (subdirectories of ~/.dotfiles/stow)
 # ----------------------------------------------------------------------------
 # Base: stowed by both the host and the dev bootstrap.
 STOW_BASE="sh tmux fish git jj nvim"

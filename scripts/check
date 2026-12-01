@@ -13,8 +13,8 @@ FILES=(
     restow-host.sh
     restow-dev.sh
     lib/bootstrap-lib.sh
-    packages.sh
-    bin/check
+    packages/packages.sh
+    scripts/check
 )
 
 status=0

@@ -1,5 +1,5 @@
 # ~/.config/devvm/devvm.toml — one file, shared across hosts through dotfiles
-# (stow --dotfiles: devvm/dot-config/devvm/devvm.toml). Hand-edited; devvm
+# (stow --dotfiles: stow/devvm/dot-config/devvm/devvm.toml). Hand-edited; devvm
 # writes it only through `devvm config add/rm`.
 #
 # What is NOT here: smol VMs (discovered from `smolvm machine ls`) and
