@@ -1,0 +1,8 @@
+# Tools every dev machine gets through mise (bootstrap-dev.sh runs
+# `mise install`). This file is only the shared part: mise reads it beside a
+# machine's own ~/.config/mise/config.toml, which stays local and is where
+# `mise use -g ...` writes.
+
+[tools]
+# jj diff viewer and review tool - release binaries from GitHub.
+"github:smweber/diffview" = "latest"

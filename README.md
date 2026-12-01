@@ -9,7 +9,7 @@ There are two bootstrap scripts, one per role:
 | Script | For | Installs |
 |---|---|---|
 | `bootstrap-host.sh` | Laptops and desktops (macOS, Linux) | Terminal base, GUI apps, window manager, system preferences, SSH/GitHub access, `smolvm` and `devvm` |
-| `bootstrap-dev.sh` | Dev VMs | Terminal base, dev tooling (mise, direnv), Codex and Claude Code |
+| `bootstrap-dev.sh` | Dev VMs | Terminal base, dev tooling (mise and the tools it installs, direnv), Codex and Claude Code |
 
 Development happens in VMs, so a host gets no dev tooling or LLM agents. The
 two scripts share their steps (`lib/bootstrap-lib.sh`), are idempotent and

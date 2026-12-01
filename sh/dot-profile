@@ -28,6 +28,9 @@ export PATH="/opt/homebrew/bin:$PATH"
 export PATH="/home/linuxbrew/.linuxbrew/bin:$PATH"
 export PATH="$GOPATH/bin:$PATH:"
 export PATH="$HOME/.local/bin:$PATH"
+# mise-installed tools for shells that do not run `mise activate` (scripts,
+# coding agents). Only dev machines have the directory.
+export PATH="$HOME/.local/share/mise/shims:$PATH"
 export PATH="$HOME/.dotfiles/bin:$PATH"
 
 export LIBRARY_PATH="/opt/homebrew/lib:/home/linuxbrew/.linuxbrew/lib:$LIBRARY_PATH"

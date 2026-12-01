@@ -15,8 +15,8 @@ STOW_BASE="sh tmux fish git jj nvim"
 STOW_HOST="devvm"
 STOW_MACOS="alacritty aerospace paneru"
 STOW_LINUX_GUI="alacritty i3 rofi polybar niri waybar"
-# Dev machines only (nothing yet).
-STOW_DEV=""
+# Dev machines only.
+STOW_DEV="mise"
 
 # ----------------------------------------------------------------------------
 # System packages that Homebrew does NOT handle (Linux GUI / desktop apps)

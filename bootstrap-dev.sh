@@ -59,6 +59,18 @@ check_agent_tool() {
     fi
 }
 
+# Install the tools mise manages: the shared list stowed from
+# mise/dot-config/mise/conf.d, plus whatever this machine's own mise config
+# names. Already-installed tools are left alone (`mise up` upgrades them).
+step_mise_tools() {
+    step "Install mise tools"
+    if has mise || dry; then
+        run mise install --yes
+    else
+        warn "mise not found; skipping (it comes from Brewfile.dev)"
+    fi
+}
+
 step_agent_tools() {
     step "Check agent tools"
     check_agent_tool "Codex" has codex
@@ -132,6 +144,7 @@ main() {
     step_tmux_plugins
     step_nvim_sync
     step_local_profile
+    step_mise_tools
 
     step_agent_tools
     step_claude_statusline
