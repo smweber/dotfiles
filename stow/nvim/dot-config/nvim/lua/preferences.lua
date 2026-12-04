@@ -53,7 +53,23 @@ vim.opt.splitright = true
 -- environment, so an nvim spawned via ctrl-g can't auto-detect the tmux
 -- clipboard provider. When $TMUX is missing but a tmux server answers on the
 -- default socket, force the tmux provider explicitly.
-if vim.env.TMUX == nil and vim.fn.executable('tmux') == 1
+--
+-- In a Rex terminal outside tmux, yanks go to the clipboard of the machine the
+-- Rex app runs on, over OSC 52. Nvim only picks that up by itself over ssh and
+-- without unnamedplus, so set it here. Rex does not answer an OSC 52 read
+-- (nvim waits 10s, then gives up), so pasting uses nvim's own registers; use
+-- the terminal's paste for text copied elsewhere.
+if vim.env.REX_BLOCK ~= nil and vim.env.TMUX == nil then
+  local osc52 = require('vim.ui.clipboard.osc52')
+  local function paste()
+    return { vim.fn.split(vim.fn.getreg(''), '\n'), vim.fn.getregtype('') }
+  end
+  vim.g.clipboard = {
+    name = 'OSC 52 (copy only)',
+    copy = { ['+'] = osc52.copy('+'), ['*'] = osc52.copy('*') },
+    paste = { ['+'] = paste, ['*'] = paste },
+  }
+elseif vim.env.TMUX == nil and vim.fn.executable('tmux') == 1
    and vim.fn.system('tmux display-message -p ok 2>/dev/null'):match('ok') then
   vim.g.clipboard = 'tmux'
 end

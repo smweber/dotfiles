@@ -1,5 +1,6 @@
 #!/bin/sh
-# Toggle dark and light themes for tmux, Alacritty, and Neovim on macOS and Linux.
+# Toggle dark and light themes for tmux, Alacritty, and Neovim (in tmux or Rex
+# panes) on macOS and Linux.
 # On Linux with a graphical session (Cinnamon/GNOME), also switches the desktop theme.
 # On headless Linux, tracks state in a file.
 #
@@ -97,6 +98,34 @@ switch_vim_theme() {
       ":set background=$1" Enter
 }
 
+# The same for vim in Rex panes (https://www.superlogical.com/rex), on this
+# machine's own Rex server: in every session, type the command into each
+# terminal whose foreground program is vim. Does nothing without rex or
+# without a running server (--autostart=false keeps it from starting one).
+switch_rex_vim_theme() {
+  command -v rex >/dev/null 2>&1 || return 0
+  rex --autostart=false ls 2>/dev/null | awk 'NR > 1 { print $NF }' |
+    while read -r session; do
+      rex --autostart=false do -s "$session" mode="$1" -e '
+        local terminal = "com.superlogical.terminal"
+        local view = rex.call("session.view", { session_id = rex.session_id })
+        for _, window in ipairs(view and view.windows or {}) do
+          for _, layer in ipairs(window.layers or {}) do
+            for _, block in ipairs(layer.blocks or {}) do
+              local id = { block_id = block.block_id }
+              local process = block.creator_name == terminal
+                and rex.block.call(terminal, "process", id)
+              local name = process and process.foreground and process.foreground.name
+              if name == "nvim" or name == "vim" then
+                rex.block.call(terminal, "write", { block_id = block.block_id,
+                  data = "\27:set background=" .. rex.args.mode .. "\r" })
+              end
+            end
+          end
+        end' >/dev/null 2>&1
+    done
+}
+
 # Point the alacritty override at $1's theme file by copying it over
 # ALACRITTY_ACTIVE. No-op if the theme file is absent (e.g. alacritty not
 # installed, or in a headless guest).
@@ -145,6 +174,7 @@ if [ "$TARGET" = "light" ]; then
   echo "false" > "$THEME_MODE_FILE"
   switch_alacritty_theme "$ALACRITTY_LIGHTTHEME"
   switch_vim_theme "light"
+  switch_rex_vim_theme "light"
 else
   # Switch to dark
   if [ "$OS_TYPE" = "Darwin" ]; then
@@ -155,6 +185,7 @@ else
   echo "true" > "$THEME_MODE_FILE"
   switch_alacritty_theme "$ALACRITTY_DARKTHEME"
   switch_vim_theme "dark"
+  switch_rex_vim_theme "dark"
 fi
 
 # Reload the tmux theme. catppuccin v2 bakes its palette/colors with `set -ogq`
