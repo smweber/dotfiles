@@ -179,6 +179,7 @@ stow --dotfiles --no-folding -t ~ mise                         # dev machines
 | waybar     | Wayland status bar       | Linux GUI       |
 | paneru     | Scrolling window manager | macOS           |
 | devvm      | devvm templates/machines | Hosts           |
+| rex        | Rex key bindings (tmux-style) | Hosts      |
 | mise       | Shared mise tool list    | Dev machines    |
 
 ## Dependencies

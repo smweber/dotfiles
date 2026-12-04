@@ -12,7 +12,7 @@
 # Base: stowed by both the host and the dev bootstrap.
 STOW_BASE="sh tmux fish git jj nvim"
 # Host (laptop/desktop) only.
-STOW_HOST="devvm"
+STOW_HOST="devvm rex"
 STOW_MACOS="alacritty paneru"
 STOW_LINUX_GUI="alacritty niri waybar"
 # Dev machines only.

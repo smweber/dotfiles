@@ -1,3 +1,23 @@
+-- <c-h/j/k/l>: move between vim splits, and out to the neighbouring pane of
+-- the multiplexer at the edge. Inside tmux that is vim-tmux-navigator's job.
+-- In a Rex pane outside tmux ($REX_BLOCK set, $TMUX not), the same thing is
+-- done here: try the vim window first, and if the cursor did not move, ask Rex
+-- to focus the pane in that direction. (Rex's own config passes these keys
+-- through to vim, see ~/.config/rex/init.lua.)
+local function navigate(key, tmux_cmd, rex_dir)
+  return function()
+    if vim.env.REX_BLOCK == nil or vim.env.TMUX ~= nil then
+      vim.cmd(tmux_cmd)
+      return
+    end
+    local win = vim.api.nvim_get_current_win()
+    vim.cmd('wincmd ' .. key)
+    if vim.api.nvim_get_current_win() == win then
+      vim.fn.jobstart({ 'rex', 'focus', rex_dir }, { detach = true })
+    end
+  end
+end
+
 -- lazy.nvim plugin specification
 return {
   -- Change Behaviour
@@ -16,11 +36,16 @@ return {
       'TmuxNavigatePrevious',
       'TmuxNavigatorProcessList',
     },
+    -- The plugin's own <c-h/j/k/l> mappings are turned off: it would install
+    -- them when it loads and replace the Rex-aware ones set here.
+    init = function()
+      vim.g.tmux_navigator_no_mappings = 1
+      vim.keymap.set('n', '<c-h>', navigate('h', 'TmuxNavigateLeft', 'left'))
+      vim.keymap.set('n', '<c-j>', navigate('j', 'TmuxNavigateDown', 'down'))
+      vim.keymap.set('n', '<c-k>', navigate('k', 'TmuxNavigateUp', 'up'))
+      vim.keymap.set('n', '<c-l>', navigate('l', 'TmuxNavigateRight', 'right'))
+    end,
     keys = {
-      { '<c-h>', '<cmd><C-U>TmuxNavigateLeft<cr>' },
-      { '<c-j>', '<cmd><C-U>TmuxNavigateDown<cr>' },
-      { '<c-k>', '<cmd><C-U>TmuxNavigateUp<cr>' },
-      { '<c-l>', '<cmd><C-U>TmuxNavigateRight<cr>' },
       { '<c-\\>', '<cmd><C-U>TmuxNavigatePrevious<cr>' },
     },
   },
