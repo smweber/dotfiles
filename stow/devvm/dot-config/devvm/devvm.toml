@@ -19,6 +19,9 @@ memory = 4096                    # smol, MiB; hetzner sizing is server_type:
                                  # prices and what is sold out where
 authorized_keys_github = ["smweber"]  # every server gets my GitHub keys
                                  # (harden is on by default; harden = false opts out)
+rex = true                       # install Rex, start its server, and add the
+                                 # box to Rex's hosts; needs devvm v0.5.0 or
+                                 # newer on every host that reads this file
 
 [templates.niiyama]
 fail2ban = true
