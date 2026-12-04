@@ -21,7 +21,7 @@ model="${model/ context/}"
 # VCS: jj change + nearest bookmark, else git branch, else short SHA
 branch=""
 if [ -n "$cwd" ]; then
-  if jj_out=$(jj -R "$cwd" log --ignore-working-copy --color never --no-graph \
+  if jj_out=$(cd "$cwd" && jj log --ignore-working-copy --color never --no-graph \
       -r '@ | heads(::@ & bookmarks())' \
       -T 'if(current_working_copy, change_id.shortest(4)) ++ " " ++ local_bookmarks.map(|b| b.name()).join(",") ++ "\n"' 2>/dev/null); then
     change=$(awk 'NF && $0 !~ /^ / {print $1; exit}' <<<"$jj_out")
@@ -144,32 +144,78 @@ fi
 session_name=$(echo "$input" | jq -r '.session_name // empty')
 
 # === Assemble ===
-sections=()
-[ -n "$ctx_part" ]   && sections+=("$ctx_part")
-[ -n "$tok_part" ]   && sections+=("$tok_part")
-[ -n "$usage_part" ] && sections+=("$usage_part")
-[ -n "$cache_part" ] && sections+=("$cache_part")
-[ -n "$model" ]      && sections+=("$(printf '\033[0;35m%s\033[0m' "$model")")
-[ -n "$effort" ]     && sections+=("$(printf '\033[2;35meffort:%s\033[0m' "$effort")")
-[ -n "$branch" ]     && sections+=("$(printf '\033[0;32m%s\033[0m' "$branch")")
-
 # Dim " | " separator between sections
 sep=$(printf ' \033[2;37m|\033[0m ')
-result=""
-for s in "${sections[@]}"; do
-  [ -z "$result" ] && result="$s" || result="$result$sep$s"
-done
+sep_len=3
 
-[ -n "$vim_part" ] && result="$vim_part${result:+ $result}"
+join() {
+  local out="" s
+  for s in "$@"; do
+    [ -z "$s" ] && continue
+    out="${out:+$out$sep}$s"
+  done
+  printf '%s' "$out"
+}
 
-# Session name only if it fits in the terminal width (truncated when tight)
-if [ -n "$session_name" ] && [ -n "$COLUMNS" ]; then
-  visible=$(printf '%s' "$result" | sed 's/\x1b\[[0-9;]*m//g')
-  room=$((COLUMNS - ${#visible} - 3 - 4))  # separator + right margin
+# Visible width of a string (ANSI colors stripped)
+vis_len() {
+  local v
+  v=$(printf '%s' "$1" | sed 's/\x1b\[[0-9;]*m//g')
+  echo "${#v}"
+}
+
+color() { [ -n "$2" ] && printf '\033[%sm%s\033[0m' "$1" "$2"; }
+
+# Left: context, usage, cache, model, effort
+left=$(join "$ctx_part" "$tok_part" "$usage_part" "$cache_part" \
+  "$(color '0;35' "$model")" "$(color '2;35' "${effort:+effort:$effort}")")
+[ -n "$vim_part" ] && left="$vim_part${left:+ $left}"
+
+# Right: session name | jj/git | working directory
+short_cwd="${cwd/#$HOME/\~}"
+session_color="2;37" branch_color="0;32" cwd_color="0;34"
+
+if [ -z "$COLUMNS" ]; then
+  # Width unknown: no alignment, just append
+  printf "%b\n" "$(join "$left" "$(color "$session_color" "$session_name")" \
+    "$(color "$branch_color" "$branch")" "$(color "$cwd_color" "$short_cwd")")"
+  exit 0
+fi
+
+margin=4  # Claude Code pads the status line; keep clear of the right edge
+gap=2     # minimum space between left and right sides
+avail=$((COLUMNS - margin - $(vis_len "$left") - gap))
+
+# jj/git info is kept unless it can't fit at all; the path gets what's left,
+# "…/tail" when tight
+[ "${#branch}" -gt "$avail" ] && branch=""
+cwd_room=$avail
+[ -n "$branch" ] && cwd_room=$((cwd_room - ${#branch} - sep_len))
+if [ -n "$short_cwd" ] && [ "${#short_cwd}" -gt "$cwd_room" ]; then
+  if [ "$cwd_room" -ge 12 ]; then
+    tail="${short_cwd: -$((cwd_room - 1))}"
+    # Start at a path component boundary when possible: "…/foo/bar"
+    [[ "$tail" == */* && "$tail" != /* ]] && tail="/${tail#*/}"
+    short_cwd="…$tail"
+  else
+    short_cwd=""
+  fi
+fi
+right=$(join "$(color "$branch_color" "$branch")" "$(color "$cwd_color" "$short_cwd")")
+
+# Session name gives way first: truncated when tight, dropped when there's no room
+if [ -n "$session_name" ]; then
+  room=$((avail - $(vis_len "$right") - sep_len))
   if [ "${#session_name}" -gt "$room" ] && [ "$room" -ge 12 ]; then
     session_name="${session_name:0:$((room - 1))}…"
   fi
-  [ "${#session_name}" -le "$room" ] && result="$result$sep$(printf '\033[2;37m%s\033[0m' "$session_name")"
+  [ "${#session_name}" -le "$room" ] && right=$(join "$(color "$session_color" "$session_name")" "$right")
 fi
 
-printf "%b\n" "$result"
+if [ -n "$right" ]; then
+  pad=$((COLUMNS - margin - $(vis_len "$left") - $(vis_len "$right")))
+  [ "$pad" -lt "$gap" ] && pad=$gap
+  printf "%b%*s%b\n" "$left" "$pad" '' "$right"
+else
+  printf "%b\n" "$left"
+fi
