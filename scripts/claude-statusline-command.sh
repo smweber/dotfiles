@@ -6,6 +6,10 @@ input=$(cat)
 
 # === Context window ===
 used=$(echo "$input" | jq -r '.context_window.used_percentage // empty')
+# Tokens currently in the context window (input side of the latest request)
+ctx_tokens=$(echo "$input" | jq -r '.context_window.current_usage // empty
+  | .input_tokens + .cache_creation_input_tokens + .cache_read_input_tokens')
+ctx_size=$(echo "$input" | jq -r '.context_window.context_window_size // empty')
 model=$(echo "$input" | jq -r '.model.display_name // empty')
 effort=$(echo "$input" | jq -r '.effort.level // empty')
 cwd=$(echo "$input" | jq -r '.workspace.current_dir // .cwd // empty')
@@ -14,21 +18,51 @@ cwd=$(echo "$input" | jq -r '.workspace.current_dir // .cwd // empty')
 model="${model#Claude }"
 model="${model/ context/}"
 
+# VCS: jj change + nearest bookmark, else git branch, else short SHA
 branch=""
 if [ -n "$cwd" ]; then
-  branch=$(git -C "$cwd" --no-optional-locks symbolic-ref --short HEAD 2>/dev/null)
+  if jj_out=$(jj -R "$cwd" log --ignore-working-copy --color never --no-graph \
+      -r '@ | heads(::@ & bookmarks())' \
+      -T 'if(current_working_copy, change_id.shortest(4)) ++ " " ++ local_bookmarks.map(|b| b.name()).join(",") ++ "\n"' 2>/dev/null); then
+    change=$(awk 'NF && $0 !~ /^ / {print $1; exit}' <<<"$jj_out")
+    bookmark=$(awk '{b = /^ / ? $1 : $2} b != "" {print b; exit}' <<<"$jj_out")
+    branch="${bookmark:+$bookmark }$change"
+  else
+    branch=$(git -C "$cwd" --no-optional-locks symbolic-ref --short HEAD 2>/dev/null \
+      || git -C "$cwd" --no-optional-locks rev-parse --short HEAD 2>/dev/null)
+  fi
 fi
+
+# 44432 -> 44k, 1000000 -> 1M, 1250000 -> 1.2M
+fmt_tokens() {
+  local n="$1"
+  if [ "$n" -ge 1000000 ]; then
+    if [ $((n % 1000000)) -lt 100000 ]; then echo "$((n / 1000000))M"
+    else echo "$((n / 1000000)).$((n % 1000000 / 100000))M"; fi
+  elif [ "$n" -ge 1000 ]; then echo "$((n / 1000))k"
+  else echo "$n"; fi
+}
 
 # Context bar (10 chars)
 ctx_part=""
+tok_part=""
 if [ -n "$used" ]; then
   ctx_pct=$(printf "%.0f" "$used")
-  filled=$(printf "%.0f" "$(echo "$used / 10" | bc -l)")
-  empty=$((10 - filled))
+  filled=$(( (ctx_pct + 5) / 10 ))
+  [ "$filled" -gt 10 ] && filled=10
   bar=""
-  for _ in $(seq 1 "$filled"); do bar="${bar}█"; done
-  for _ in $(seq 1 "$empty");  do bar="${bar}░"; done
-  ctx_part=$(printf '\033[0;36m[%s] %s%%\033[0m' "$bar" "$ctx_pct")
+  for ((i = 0; i < 10; i++)); do
+    [ "$i" -lt "$filled" ] && bar="${bar}█" || bar="${bar}░"
+  done
+  if [ "$ctx_pct" -ge 80 ]; then ctx_color="0;31"
+  elif [ "$ctx_pct" -ge 50 ]; then ctx_color="0;33"
+  else ctx_color="0;36"; fi
+  ctx_part=$(printf '\033[%sm[%s] %s%%\033[0m' "$ctx_color" "$bar" "$ctx_pct")
+fi
+if [ -n "$ctx_tokens" ]; then
+  tok="$(fmt_tokens "$ctx_tokens")"
+  [ -n "$ctx_size" ] && tok="$tok/$(fmt_tokens "$ctx_size")"
+  tok_part=$(printf '\033[%sm%s\033[0m' "${ctx_color:-0;36}" "$tok")
 fi
 
 # === Subscription usage (from Claude Code's native rate_limits) ===
@@ -89,10 +123,32 @@ if [ -n "$rl_five" ] || [ -n "$rl_seven" ]; then
   [ ${#parts[@]} -gt 0 ] && usage_part=$(printf '%s' "${parts[0]}"; for p in "${parts[@]:1}"; do printf ' \033[2;37m·\033[0m %s' "$p"; done)
 fi
 
+# === Prompt cache: "c@HH:MM" = warm until then, "c:cold" = next request rebuilds ===
+cache_part=""
+cache_warm=$(echo "$input" | jq -r '.prompt_cache.warm // empty')
+cache_exp=$(echo "$input" | jq -r '.prompt_cache.expires_at // empty')
+if [ "$cache_warm" = "true" ] && [ -n "$cache_exp" ] && [ "$cache_exp" -gt "$now" ] 2>/dev/null; then
+  cache_part=$(printf '\033[2;32mc@%s\033[0m' "$(date -d "@$cache_exp" +%H:%M 2>/dev/null)")
+elif [ -n "$cache_warm$cache_exp" ]; then
+  cache_part=$(printf '\033[0;31mc:cold\033[0m')
+fi
+
+# === Vim mode: [I]/[N]/[V], like the fish prompt ===
+vim_part=""
+vim_mode=$(echo "$input" | jq -r '.vim.mode // empty')
+if [ -n "$vim_mode" ]; then
+  [ "$vim_mode" = "INSERT" ] && vim_color="0;32" || vim_color="1;33"
+  vim_part=$(printf '\033[%sm[%s]\033[0m' "$vim_color" "${vim_mode:0:1}")
+fi
+
+session_name=$(echo "$input" | jq -r '.session_name // empty')
+
 # === Assemble ===
 sections=()
 [ -n "$ctx_part" ]   && sections+=("$ctx_part")
+[ -n "$tok_part" ]   && sections+=("$tok_part")
 [ -n "$usage_part" ] && sections+=("$usage_part")
+[ -n "$cache_part" ] && sections+=("$cache_part")
 [ -n "$model" ]      && sections+=("$(printf '\033[0;35m%s\033[0m' "$model")")
 [ -n "$effort" ]     && sections+=("$(printf '\033[2;35meffort:%s\033[0m' "$effort")")
 [ -n "$branch" ]     && sections+=("$(printf '\033[0;32m%s\033[0m' "$branch")")
@@ -103,5 +159,17 @@ result=""
 for s in "${sections[@]}"; do
   [ -z "$result" ] && result="$s" || result="$result$sep$s"
 done
+
+[ -n "$vim_part" ] && result="$vim_part${result:+ $result}"
+
+# Session name only if it fits in the terminal width (truncated when tight)
+if [ -n "$session_name" ] && [ -n "$COLUMNS" ]; then
+  visible=$(printf '%s' "$result" | sed 's/\x1b\[[0-9;]*m//g')
+  room=$((COLUMNS - ${#visible} - 3 - 4))  # separator + right margin
+  if [ "${#session_name}" -gt "$room" ] && [ "$room" -ge 12 ]; then
+    session_name="${session_name:0:$((room - 1))}…"
+  fi
+  [ "${#session_name}" -le "$room" ] && result="$result$sep$(printf '\033[2;37m%s\033[0m' "$session_name")"
+fi
 
 printf "%b\n" "$result"
