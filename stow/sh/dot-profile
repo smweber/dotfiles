@@ -50,3 +50,13 @@ export C_INCLUDE_PATH="/opt/homebrew/include:/home/linuxbrew/.linuxbrew/include:
 if [ -f "$HOME/.local_profile" ]; then
   . "$HOME/.local_profile"
 fi
+
+# In a Rex terminal, run fish on top of the login shell, the way tmux's
+# default-command does. Only an interactive shell is replaced, so
+# `rex run -- CMD` and scripts still get this shell. REX_FISH stops a login
+# shell started from inside that fish from being replaced again.
+if [ -n "$REX_BLOCK" ] && [ -z "$REX_FISH" ] && command -v fish >/dev/null 2>&1; then
+  case $- in
+    *i*) REX_FISH=1 exec fish ;;
+  esac
+fi
