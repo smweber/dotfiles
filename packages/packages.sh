@@ -79,3 +79,27 @@ fi
 # <<< devvm zsh completion <<<
 ZSH_COMPLETION
 }
+
+# Append the Rex fish hook to an existing zsh config. zsh, the login shell on
+# macOS, does not read ~/.profile, which carries the same hook for bash and sh.
+install_rex_fish_zsh_hook() {
+    local zshrc="$HOME/.zshrc"
+    local marker="# >>> rex fish >>>"
+
+    [[ -e "$zshrc" ]] || touch "$zshrc"
+    grep -Fq "$marker" "$zshrc" && return 0
+
+    cat >>"$zshrc" <<'ZSH_REX_FISH'
+
+# >>> rex fish >>>
+# In a Rex terminal, run fish on top of the login shell (see ~/.profile).
+# Keep this block last: nothing after it runs in a Rex pane.
+if [ -n "$REX_BLOCK" ] && [ -z "$REX_FISH" ]; then
+    for rex_fish in "$(command -v fish 2>/dev/null)" /opt/homebrew/bin/fish /usr/local/bin/fish; do
+        [ -x "$rex_fish" ] && REX_FISH=1 exec "$rex_fish"
+    done
+    unset rex_fish
+fi
+# <<< rex fish <<<
+ZSH_REX_FISH
+}

@@ -18,8 +18,9 @@ source "$DOTFILES/packages/packages.sh"
 detect_os
 detect_gui
 
-# devvm augments the machine-owned zsh config; it does not stow ~/.zshrc.
+# These augment the machine-owned zsh config; ~/.zshrc is not stowed.
 install_devvm_zsh_completion
+install_rex_fish_zsh_hook
 
 if [[ $# -gt 0 ]]; then
     restow_main "$@"

@@ -229,6 +229,13 @@ step_linux_gui() {
 step_macos() {
     [[ "$OS" == "macos" ]] || return 0
 
+    # Appends a marked block to ~/.zshrc once (see packages/packages.sh).
+    if dry; then
+        info "Would add the Rex fish hook to ~/.zshrc if missing"
+    else
+        install_rex_fish_zsh_hook
+    fi
+
     # paneru: scrolling window manager, installed by Brewfile.macos.
     if has paneru; then
         step "Start paneru (scrolling window manager)"
