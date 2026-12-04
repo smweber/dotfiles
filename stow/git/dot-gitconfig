@@ -45,8 +45,6 @@
 	process = git-lfs filter-process
 	required = true
 [credential "https://github.com"]
-	helper = !/opt/homebrew/bin/gh auth git-credential
-	helper = !/home/linuxbrew/.linuxbrew/bin/gh auth git-credential
+	helper = "!f() { for gh in gh /opt/homebrew/bin/gh /home/linuxbrew/.linuxbrew/bin/gh; do command -v \"$gh\" >/dev/null && exec \"$gh\" auth git-credential \"$@\"; done; }; f"
 [credential "https://gist.github.com"]
-	helper = !/opt/homebrew/bin/gh auth git-credential
-	helper = !/home/linuxbrew/.linuxbrew/bin/gh auth git-credential
+	helper = "!f() { for gh in gh /opt/homebrew/bin/gh /home/linuxbrew/.linuxbrew/bin/gh; do command -v \"$gh\" >/dev/null && exec \"$gh\" auth git-credential \"$@\"; done; }; f"
