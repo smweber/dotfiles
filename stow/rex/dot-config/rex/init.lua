@@ -7,6 +7,7 @@ local P = "ctrl+a>" -- the prefix, as the start of a key sequence
 -- Panes
 rex.bind(P .. "shift+5", "pane.split", { direction = "right" }) -- %
 rex.bind(P .. "shift+'", "pane.split", { direction = "down" })  -- "
+rex.bind(P .. "'", "pane.split", { direction = "right" })       -- '
 rex.bind(P .. "z", "pane.zoom")
 rex.bind(P .. "x", "pane.close")
 rex.bind(P .. "[", "pane.copy_mode.enter")
